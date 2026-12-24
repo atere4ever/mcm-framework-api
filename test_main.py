@@ -1,0 +1,41 @@
+"""Run: pip install -r requirements.txt pytest "httpx<0.28" && pytest"""
+import pytest
+from fastapi.testclient import TestClient
+from main import app
+
+api = TestClient(app)
+
+
+@pytest.mark.parametrize("state,score", [("Lagos", .82), ("Kano", .34), ("Rivers", .57), ("Kaduna", .43),
+                                         ("Borno", .20), ("Yobe", .25)])
+def test_scores_match_the_model(state, score):
+    r = api.get(f"/api/reliability/{state.lower()}").json()["reliability"]
+    assert r["reliability_score"] == pytest.approx(score, abs=.006)
+    if not r["floor_applied"]:
+        assert sum(r["components"].values()) == pytest.approx(r["reliability_score"], abs=.003)
+
+
+def test_unknown_places_are_refused_not_invented():
+    assert api.get("/api/reliability/Enugu").status_code == 404
+    assert api.get("/api/assess/GHA").status_code == 404
+
+
+def test_tier_counts_match_the_list():
+    d = api.get("/api/assess/nga").json()["data"]
+    for t in (1, 2, 3):
+        assert d["summary"][f"tier_{t}_count"] == sum(i["tier"] == t for i in d["inputs"])
+
+
+def test_other_pages_load():
+    assert api.get("/api/health").json()["version"] == "2.0.0"
+    assert len(api.get("/api/states").json()["states"]) == 6
+
+
+def test_scenarios_are_consistent():
+    d = api.get("/api/scenarios").json()
+    for s in d["first_dose"]:
+        assert s["break_even"]["low"] < s["break_even"]["value"] < s["break_even"]["high"]
+        assert all(p["low"] < p["averted"] < p["high"] for p in s["one_dose"] + s["two_doses"])
+    for p in d["plans"]:                       # 95% of supply is sent, allowing for rounding
+        assert sum(p["doses_sent"].values()) == pytest.approx(.95 * p["supply"], abs=4000)
+    assert [t["id"] for t in d["optimiser_tests"]] == ["one-1m", "two-1m", "mixed-2m"]
