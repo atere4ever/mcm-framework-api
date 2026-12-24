@@ -34,6 +34,13 @@ NIGERIA_INPUTS = [
     ("Wastage and reliability weights", 3, "Assumed, not yet sourced"),
 ]
 
+# "planned" countries have no scores until their data has been collected and checked
+COUNTRIES = {
+    "NGA": {"name": "Nigeria", "region": "West Africa", "status": "available", "areas": "state"},
+    "GHA": {"name": "Ghana", "region": "West Africa", "status": "planned", "areas": "region"},
+    "KEN": {"name": "Kenya", "region": "East Africa", "status": "planned", "areas": "county"},
+}
+
 
 @app.get("/")
 def root():
@@ -51,18 +58,23 @@ def health():
 
 @app.get("/api/countries")
 def countries():
-    return {"countries": [{"code": "NGA", "name": "Nigeria", "region": "West Africa"}]}
+    return {"countries": [{"code": c, **v} for c, v in COUNTRIES.items()]}
 
 
 @app.get("/api/assess/{country_code}")
 def assess_country(country_code: str):
     """List the model's inputs and how well each one is supported."""
-    if country_code.upper() != "NGA":
-        raise HTTPException(404, f"{country_code.upper()} has not been assessed yet. Only NGA is available.")
+    code = country_code.upper()
+    if code not in COUNTRIES:
+        raise HTTPException(404, f"{code} is not covered. Available: {', '.join(COUNTRIES)}.")
+    if COUNTRIES[code]["status"] == "planned":
+        return {"success": True, "country": code, "warning": WARNING, "data": {
+            "country": f"{COUNTRIES[code]['name']} ({code})", "status": "planned", "summary": None,
+            "inputs": [{"name": n.replace("by state", f"by {COUNTRIES[code]['areas']}"), "tier": None, "source": None} for n, _, _ in NIGERIA_INPUTS]}}
     inputs = [{"name": n, "tier": t, "source": s} for n, t, s in NIGERIA_INPUTS]
     count = lambda t: sum(i["tier"] == t for i in inputs)
     return {"success": True, "country": "NGA", "warning": WARNING, "data": {
-        "country": "Nigeria (NGA)",
+        "country": "Nigeria (NGA)", "status": "available",
         "summary": {"total_inputs": len(inputs), "tier_1_count": count(1),
                     "tier_2_count": count(2), "tier_3_count": count(3)},
         "inputs": inputs}}

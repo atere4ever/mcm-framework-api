@@ -17,7 +17,14 @@ def test_scores_match_the_model(state, score):
 
 def test_unknown_places_are_refused_not_invented():
     assert api.get("/api/reliability/Enugu").status_code == 404
-    assert api.get("/api/assess/GHA").status_code == 404
+    assert api.get("/api/assess/FRA").status_code == 404
+
+
+@pytest.mark.parametrize("code", ["GHA", "KEN"])
+def test_planned_countries_have_no_scores(code):
+    d = api.get(f"/api/assess/{code}").json()["data"]
+    assert d["status"] == "planned" and d["summary"] is None
+    assert all(i["tier"] is None and i["source"] is None for i in d["inputs"])
 
 
 def test_tier_counts_match_the_list():
