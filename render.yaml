@@ -1,0 +1,20 @@
+# Render blueprint for the live simulator. The main API stays on Vercel.
+services:
+  - type: web
+    name: mcm-live-simulation
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: simulation
+    buildCommand: pip install -r requirements.txt && python model.py
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.5"
+      - key: NUMBA_NUM_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: ALLOWED_ORIGINS
+        value: "*"

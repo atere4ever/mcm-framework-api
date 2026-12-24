@@ -22,3 +22,17 @@ Places without data return a 404 error instead of an estimate.
     pytest
 
 App: https://github.com/atere4ever/mcm-framework-frontend
+
+## Live simulator
+
+`simulation/` is a separate service that runs small Covasim simulations for visitors. It needs more time and
+larger packages than Vercel suits, so `render.yaml` sets it up on Render.
+
+It simulates 10,000 people instead of the 50,000 in the full study. Over 40 matched runs at 1 and 3 million doses,
+with first-dose protection of 30% and 77%, it picked the same regimen as the full study every time. With 5 runs it
+did so 86% to 100% of the time, and with 10 runs 95% to 100%.
+
+    cd simulation
+    pip install -r requirements.txt pytest httpx
+    uvicorn main:app --port 8001
+    pytest
