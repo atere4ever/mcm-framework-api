@@ -21,6 +21,7 @@ RATE = max(1, AGENTS // 500)             # doses a day: 2 per 1,000 people
 POPULATION = 55_224_000                  # six case-study states, 2022
 USABLE = 0.7307                          # share of doses left after 5% reserve and expected wastage
 DRAWS = json.loads((Path(__file__).parent / "calibration.json").read_text())["draws"]
+SPREADS = {"slower": 0.85, "fitted": 1.0, "faster": 1.15}
 PLANS = {"none": 0, "one": 1, "two": 2}
 FULL = dict(nab_init=dict(dist="normal", par1=-0.5, par2=2), nab_boost=1, doses=1, interval=None)
 
@@ -88,6 +89,11 @@ def simulate(doses, protection, spread, plan, seed):
     del sim, interventions
     release_memory()
     return out
+
+
+def warm_up():
+    """Load the packages before the first visitor needs them."""
+    simulate(1e6, 0.77, 1.0, "one", 1)
 
 
 if __name__ == "__main__":               # run once at build time, so compiled code is ready

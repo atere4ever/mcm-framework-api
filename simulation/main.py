@@ -5,6 +5,7 @@
 Simulations run one at a time in a separate process. Results are reused when settings repeat.
 """
 import asyncio
+import json
 import multiprocessing
 import os
 import time
@@ -13,18 +14,20 @@ from collections import OrderedDict
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from model import AGENTS, PLANS, simulate
+from model import AGENTS, PLANS, SPREADS, simulate, warm_up
 
 MAX_QUEUE = int(os.getenv("MAX_QUEUE", "6"))
 ABANDONED = 90                            # seconds without the visitor's page asking
-SPREADS = {"slower": 0.85, "fitted": 1.0, "faster": 1.15}
 jobs, cache = OrderedDict(), OrderedDict()
+_saved = json.loads((Path(__file__).parent / "baselines.json").read_text())
+BASELINES = _saved["runs"] if _saved["agents"] == AGENTS else {}   # runs without vaccine, saved in advance
 
 
 def new_pool():                           # a fresh process now and then keeps memory down
@@ -36,7 +39,7 @@ class Settings(BaseModel):
     doses: int = Field(1_000_000, ge=500_000, le=5_000_000, multiple_of=250_000)
     protection: int = Field(77, ge=30, le=90, description="First-dose protection, % of two doses")
     spread: Literal["slower", "fitted", "faster"] = "fitted"
-    runs: Literal[5, 10, 20] = 10
+    runs: Literal[5, 10, 20] = 5
 
 
 def summary(rows):
@@ -61,6 +64,9 @@ async def work(app):
             for seed in range(1, s.runs + 1):
                 row = {}
                 for plan in PLANS:
+                    if plan == "none" and s.spread in BASELINES:
+                        row[plan] = BASELINES[s.spread][seed - 1]
+                        continue
                     key = (None if plan == "none" else (s.doses, s.protection), s.spread, plan, seed)
                     if key not in cache:
                         if time.monotonic() - job["seen"] > ABANDONED:
@@ -87,6 +93,8 @@ async def work(app):
 @asynccontextmanager
 async def lifespan(app):
     app.state.queue, app.state.pool = asyncio.Queue(), new_pool()
+    warm = asyncio.get_running_loop().run_in_executor(app.state.pool, warm_up)
+    warm.add_done_callback(lambda f: f.cancelled() or f.exception())
     task = asyncio.create_task(work(app))
     yield
     task.cancel()
@@ -119,7 +127,7 @@ async def start(settings: Settings, request: Request):
     if len(active) >= MAX_QUEUE:
         raise HTTPException(503, "The simulator is busy. Please try again in a few minutes.")
     job = {"id": uuid.uuid4().hex, "settings": settings, "status": "queued", "done": 0,
-           "total": settings.runs * len(PLANS), "result": None, "who": who, "seen": time.monotonic()}
+           "total": settings.runs * (len(PLANS) - (settings.spread in BASELINES)), "result": None, "who": who, "seen": time.monotonic()}
     jobs[job["id"]] = job
     while len(jobs) > 200:
         jobs.popitem(last=False)

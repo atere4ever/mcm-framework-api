@@ -22,7 +22,7 @@ def finish(api, job, limit=300):
 def test_a_run_finishes_and_repeats_are_instant(api):
     body = {"doses": 1_000_000, "protection": 30, "runs": 5}
     job = finish(api, api.post("/jobs", json=body).json())
-    assert job["status"] == "finished" and job["done"] == job["total"] == 15
+    assert job["status"] == "finished" and job["done"] == job["total"] == 10
     r = job["result"]
     assert r["runs"] == 5 and r["two"]["deaths_averted"] > r["one"]["deaths_averted"]
     began = time.time()
@@ -50,3 +50,8 @@ def test_unsafe_settings_are_refused(api, bad):
 
 def test_unknown_job(api):
     assert api.get("/jobs/nope").status_code == 404
+
+
+def test_saved_baselines_match_the_model():
+    fresh = main.simulate(0, 0, main.SPREADS["faster"], "none", 3)
+    assert main.BASELINES["faster"][2]["deaths"] == pytest.approx(fresh["deaths"], rel=1e-4)
