@@ -7,8 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from reliability import assess_state
 from results import RESULTS
 from states import STATES
+from wastage import measured_wastage
 
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 app = FastAPI(
     title="MCM Allocation Framework API",
     description="Compares ways to allocate scarce medical countermeasures. "
@@ -19,6 +20,10 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
 WARNING = "Research prototype. Not for decisions: some inputs and all weights are assumptions."
+
+# Shown on the results screen until the simulations have been rerun; set to None afterwards
+UPDATE = ("These results used earlier wastage estimates. They are being rerun with measured wastage by state, "
+          "so the figures may change.")
 
 # What the Nigeria model rests on. Tier 1 = published, 2 = estimated or dated, 3 = placeholder.
 NIGERIA_INPUTS = [
@@ -31,7 +36,7 @@ NIGERIA_INPUTS = [
     ("Vaccine acceptance", 3, "Assumed 70% in every state"),
     ("Delivery capacity", 3, "Assumed equal in every state"),
     ("Fatality by age", 3, "Assumed, not yet sourced"),
-    ("Wastage and reliability weights", 3, "Assumed, not yet sourced"),
+    ("Wastage by state", 2, "Measured in 2019 for similar childhood vaccines (Vaccines 2024;12:900)"),
 ]
 
 # "planned" countries have no scores until their data has been collected and checked
@@ -82,7 +87,7 @@ def assess_country(country_code: str):
 
 @app.get("/api/states")
 def states():
-    return {"warning": WARNING, "states": [{"state": n, **assess_state(s)} for n, s in STATES.items()]}
+    return {"warning": WARNING, "states": [{"state": n, "wastage": measured_wastage(n), **assess_state(s)} for n, s in STATES.items()]}
 
 
 @app.get("/api/reliability/{state}")
@@ -90,10 +95,11 @@ def state_reliability(state: str):
     name = state.strip().title()
     if name not in STATES:
         raise HTTPException(404, f"No data for {name}. Available: {', '.join(STATES)}.")
-    return {"success": True, "state": name, "warning": WARNING, "reliability": assess_state(STATES[name])}
+    return {"success": True, "state": name, "warning": WARNING, "wastage": measured_wastage(name),
+            "reliability": assess_state(STATES[name])}
 
 
 @app.get("/api/scenarios")
 def scenarios():
     """Saved simulation results for the "How many doses, and where?" screen."""
-    return {"warning": WARNING, **RESULTS}
+    return {"warning": WARNING, "update": UPDATE, **RESULTS}

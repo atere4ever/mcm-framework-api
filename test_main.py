@@ -34,7 +34,7 @@ def test_tier_counts_match_the_list():
 
 
 def test_other_pages_load():
-    assert api.get("/api/health").json()["version"] == "2.0.0"
+    assert api.get("/api/health").json()["version"] == "2.1.0"
     assert len(api.get("/api/states").json()["states"]) == 6
 
 
@@ -46,3 +46,13 @@ def test_scenarios_are_consistent():
     for p in d["plans"]:                       # 95% of supply is sent, allowing for rounding
         assert sum(p["doses_sent"].values()) == pytest.approx(.95 * p["supply"], abs=4000)
     assert [t["id"] for t in d["optimiser_tests"]] == ["one-1m", "two-1m", "mixed-2m"]
+
+
+@pytest.mark.parametrize("state,mean", [("Lagos", .254), ("Kano", .243), ("Rivers", .327), ("Kaduna", .230),
+                                        ("Borno", .308), ("Yobe", .376)])
+def test_wastage_is_measured_not_scored(state, mean):
+    d = api.get(f"/api/reliability/{state}").json()
+    w = d["wastage"]
+    assert w["value"] == pytest.approx(mean, abs=.001) and w["low"] < w["value"] < w["high"]
+    assert w["doses_to_send_per_100_used"] == round(100 / (1 - mean))
+    assert "expected_wastage" not in d["reliability"]

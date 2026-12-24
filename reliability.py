@@ -1,6 +1,7 @@
-"""Cold chain reliability, using the same method as the MCM Allocation Framework model (v2).
+"""Infrastructure score by state, from published inputs. Context only: it does not set wastage.
 
-The weights, the 0.20 floor and the 5% to 40% wastage range are assumptions, not published values.
+The weights and the 0.20 floor are assumptions. An earlier version turned this score into expected wastage.
+Measured wastage by state (see wastage.py) did not support that, so the link was removed.
 """
 from math import asin, cos, radians, sin, sqrt
 
@@ -9,7 +10,6 @@ WEIGHTS = {"electricity": 0.40, "gdp": 0.25, "urban": 0.20, "distance": 0.15}
 GDP_FULL_SCORE = 5000.0
 DISTANCE_ZERO_SCORE_KM = 500.0
 FLOOR = 0.20
-WASTAGE_MIN, WASTAGE_MAX = 0.05, 0.40
 
 
 def distance_km(lat, lon):
@@ -29,12 +29,9 @@ def assess_state(s):
     }
     raw = sum(parts.values())
     score = max(FLOOR, min(1.0, raw))
-    wastage = WASTAGE_MAX - (WASTAGE_MAX - WASTAGE_MIN) * score
     return {
         "reliability_score": round(score, 3),
         "floor_applied": raw < FLOOR,
-        "expected_wastage": round(wastage, 3),
-        "doses_to_send_per_100_used": round(100 / (1 - wastage)),
         "components": {k: round(v, 3) for k, v in parts.items()},
         "inputs": {"electricity": s["electricity"], "gdp_pc": s["gdp_pc"], "urban": s["urban"],
                    "distance_km": round(km)},
