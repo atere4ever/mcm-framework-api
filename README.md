@@ -3,8 +3,8 @@
 Server for the Medical Countermeasure (MCM) Allocation Framework, a modular tool for comparing ways to
 allocate scarce medical countermeasures. Current case study: COVID-19 vaccines in six Nigerian states. Ghana and Kenya are planned next.
 
-**Research prototype, not for decisions.** Infrastructure score weights, acceptance, delivery capacity and
-fatality by age are assumptions.
+**Research prototype, not for decisions.** Wastage, acceptance, delivery capacity and
+fatality by age come from published sources, but some are stand-ins or national figures. The infrastructure score weights are assumptions.
 
 | Address | Returns |
 | --- | --- |

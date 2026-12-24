@@ -16,10 +16,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MPLBACKEND", "Agg")
 
 AGENTS = int(os.getenv("AGENTS", "10000"))
-DAYS, START, GAP, ACCEPT = 216, 10, 21, 0.70
-RATE = max(1, AGENTS // 500)             # doses a day: 2 per 1,000 people
+DAYS, START, GAP = 216, 10, 21
+ACCEPT = 0.8835                          # adults willing: 2021 phone survey by zone, weighted by state
+RATE = max(1, round(AGENTS * 0.0023))    # doses a day: 2.3 per 1,000 people, the 2022 national peak
 POPULATION = 55_224_000                  # six case-study states, 2022
-USABLE = 0.7307                          # share of doses left after 5% reserve and expected wastage
+USABLE = 0.6925                          # share of doses left after 5% reserve and measured wastage
 DRAWS = json.loads((Path(__file__).parent / "calibration.json").read_text())["draws"]
 SPREADS = {"slower": 0.85, "fitted": 1.0, "faster": 1.15}
 PLANS = {"none": 0, "one": 1, "two": 2}

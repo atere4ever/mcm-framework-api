@@ -9,7 +9,7 @@ from results import RESULTS
 from states import STATES
 from wastage import measured_wastage
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 app = FastAPI(
     title="MCM Allocation Framework API",
     description="Compares ways to allocate scarce medical countermeasures. "
@@ -19,11 +19,7 @@ app = FastAPI(
 # Public, read-only data, so any site may read it
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
-WARNING = "Research prototype. Not for decisions: some inputs and all weights are assumptions."
-
-# Shown on the results screen until the simulations have been rerun; set to None afterwards
-UPDATE = ("These results used earlier wastage estimates. They are being rerun with measured wastage by state, "
-          "so the figures may change.")
+WARNING = "Research prototype. Not for decisions: several inputs are estimates or stand-ins."
 
 # What the Nigeria model rests on. Tier 1 = published, 2 = estimated or dated, 3 = placeholder.
 NIGERIA_INPUTS = [
@@ -33,9 +29,9 @@ NIGERIA_INPUTS = [
     ("Urban share", 1, "Global Data Lab, 2023"),
     ("Age structure", 2, "2006 census, the latest available"),
     ("Share of people infected", 2, "Model fitted to reported deaths and a 2020 antibody survey"),
-    ("Vaccine acceptance", 3, "Assumed 70% in every state"),
-    ("Delivery capacity", 3, "Assumed equal in every state"),
-    ("Fatality by age", 3, "Assumed, not yet sourced"),
+    ("Vaccine acceptance", 2, "Willingness in a February 2021 phone survey, by zone (IJERPH 2022;19:6816). An upper limit"),
+    ("Delivery capacity", 2, "National peak in 2022, used for every state (AJBSR 2023;20(3), 002702)"),
+    ("Fatality by age", 2, "Global rates by age, scaled to an estimate for Nigeria (Lancet 2022;399:1469)"),
     ("Wastage by state", 2, "Measured in 2019 for similar childhood vaccines (Vaccines 2024;12:900)"),
 ]
 
@@ -102,4 +98,4 @@ def state_reliability(state: str):
 @app.get("/api/scenarios")
 def scenarios():
     """Saved simulation results for the "How many doses, and where?" screen."""
-    return {"warning": WARNING, "update": UPDATE, **RESULTS}
+    return {"warning": WARNING, **RESULTS}
