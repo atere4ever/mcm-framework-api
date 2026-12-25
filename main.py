@@ -6,10 +6,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from reliability import assess_state
 from results import RESULTS
+from robustness import ROBUSTNESS
 from states import STATES
 from wastage import measured_wastage
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 app = FastAPI(
     title="MCM Allocation Framework API",
     description="Compares ways to allocate scarce medical countermeasures. "
@@ -32,6 +33,8 @@ NIGERIA_INPUTS = [
     ("Vaccine acceptance", 2, "Willingness in a February 2021 phone survey, by zone (IJERPH 2022;19:6816). An upper limit"),
     ("Delivery capacity", 2, "National peak in 2022, used for every state (AJBSR 2023;20(3), 002702)"),
     ("Fatality by age", 2, "Global rates by age, scaled to an estimate for Nigeria (Lancet 2022;399:1469)"),
+    ("Household size by state", 2, "Living Standards Survey 2018/19 (NBS). Borno uses an older survey, from 2009/10"),
+    ("Pattern of spread by state", 2, "Two antibody surveys that disagree, so each is tested. Nearby states stand in for missing ones"),
     ("Wastage by state", 2, "Measured in 2019 for similar childhood vaccines (Vaccines 2024;12:900)"),
 ]
 
@@ -48,7 +51,7 @@ def root():
     return {"message": app.title, "status": "active", "version": VERSION,
             "endpoints": ["/api/health", "/api/countries", "/api/assess/{country_code}",
                           "/api/states", "/api/reliability/{state}",
-                          "/api/scenarios"]}
+                          "/api/scenarios", "/api/robustness"]}
 
 
 @app.get("/api/health")
@@ -99,3 +102,9 @@ def state_reliability(state: str):
 def scenarios():
     """Saved simulation results for the "How many doses, and where?" screen."""
     return {"warning": WARNING, **RESULTS}
+
+
+@app.get("/api/robustness")
+def robustness():
+    """Saved results for the "What if the map is wrong?" screen."""
+    return {"warning": WARNING, **ROBUSTNESS}

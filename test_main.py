@@ -34,7 +34,7 @@ def test_tier_counts_match_the_list():
 
 
 def test_other_pages_load():
-    assert api.get("/api/health").json()["version"] == "2.2.0"
+    assert api.get("/api/health").json()["version"] == "2.3.0"
     assert len(api.get("/api/states").json()["states"]) == 6
 
 
@@ -56,3 +56,14 @@ def test_wastage_is_measured_not_scored(state, mean):
     assert w["value"] == pytest.approx(mean, abs=.001) and w["low"] < w["value"] < w["high"]
     assert w["doses_to_send_per_100_used"] == round(100 / (1 - mean))
     assert "expected_wastage" not in d["reliability"]
+
+
+def test_robustness_covers_every_combination():
+    d = api.get("/api/robustness").json()
+    true, assumed = [p["id"] for p in d["patterns"]], [p["id"] for p in d["plans"]]
+    assert {(r["true"], r["assumed"]) for r in d["results"]} == {(t, a) for t in true for a in assumed}
+    assert all(r["low"] < r["gain"] < r["high"] for r in d["results"])
+    for r in d["results"]:
+        assert r["gain"] == pytest.approx(100 * (r["averted"] / r["by_population"] - 1), abs=.1)
+    for p in d["plans"]:
+        assert sum(p["doses_sent"].values()) == pytest.approx(.95 * d["supply"], abs=4000)

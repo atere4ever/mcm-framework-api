@@ -13,7 +13,8 @@ fatality by age come from published sources, but some are stand-ins or national 
 | `/api/assess/{code}` | The model's inputs and how well each is supported. `GHA` and `KEN` list what is still to be collected |
 | `/api/states` | Measured wastage and infrastructure score for all six states |
 | `/api/reliability/{state}` | One state: measured wastage, plus the score's components and sources |
-| `/api/scenarios` | Saved simulation results: one dose or two, and how plans share doses |
+| `/api/scenarios` | Saved simulation results with identical states: one dose or two, and how plans share doses |
+| `/api/robustness` | Saved results when states differ, including plans built on the wrong pattern of spread |
 
 Places without data return a 404 error instead of an estimate.
 
