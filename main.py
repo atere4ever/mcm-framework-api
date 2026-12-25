@@ -10,7 +10,7 @@ from robustness import ROBUSTNESS
 from states import STATES
 from wastage import measured_wastage
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 app = FastAPI(
     title="MCM Allocation Framework API",
     description="Compares ways to allocate scarce medical countermeasures. "

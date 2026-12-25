@@ -34,7 +34,7 @@ def test_tier_counts_match_the_list():
 
 
 def test_other_pages_load():
-    assert api.get("/api/health").json()["version"] == "2.3.0"
+    assert api.get("/api/health").json()["version"] == "2.4.0"
     assert len(api.get("/api/states").json()["states"]) == 6
 
 
@@ -67,3 +67,13 @@ def test_robustness_covers_every_combination():
         assert r["gain"] == pytest.approx(100 * (r["averted"] / r["by_population"] - 1), abs=.1)
     for p in d["plans"]:
         assert sum(p["doses_sent"].values()) == pytest.approx(.95 * d["supply"], abs=4000)
+
+
+def test_fair_plans_keep_their_guarantee():
+    fair = api.get("/api/robustness").json()["fair"]; pop = fair["by_population"]["doses_sent"]
+    assert [o["share"] for o in fair["options"]] == [0, .25, .5, .75]
+    for o in fair["options"]:
+        assert all(o["doses_sent"][n] >= o["share"] * pop[n] - 1000 for n in pop)       # allowing for rounding
+        assert sum(o["doses_sent"].values()) == pytest.approx(950000, abs=4000)
+        assert o["passes"] == all(r["low"] > 0 for r in o["results"])
+    assert max(o["share"] for o in fair["options"] if o["passes"]) == .5
