@@ -14,6 +14,8 @@ MEASURED = {
     "Kaduna": {"ipv": 40.3, "penta": 14.6, "td": 14.0},
     "Borno": {"ipv": 30.0, "penta": 25.7, "td": 36.8},
     "Yobe": {"ipv": 55.3, "penta": 38.3, "td": 19.1},
+    "Nasarawa": {"ipv": 33.0, "penta": 22.0, "td": 29.5},
+    "Imo": {"ipv": 16.9, "penta": 14.4, "td": 16.6},
 }
 
 

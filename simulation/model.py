@@ -17,10 +17,10 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 
 AGENTS = int(os.getenv("AGENTS", "10000"))
 DAYS, START, GAP = 216, 10, 21
-ACCEPT = 0.8835                          # adults willing: 2021 phone survey by zone, weighted by state
+ACCEPT = 0.8683                          # adults willing: 2021 phone survey by zone, weighted by state
 RATE = max(1, round(AGENTS * 0.0023))    # doses a day: 2.3 per 1,000 people, the 2022 national peak
-POPULATION = 55_224_000                  # six case-study states, 2022
-USABLE = 0.6925                          # share of doses left after 5% reserve and measured wastage
+POPULATION = 63_569_000                  # eight case-study states, 2022
+USABLE = 0.7011                          # share of doses left after 5% reserve and measured wastage
 DRAWS = json.loads((Path(__file__).parent / "calibration.json").read_text())["draws"]
 SPREADS = {"slower": 0.85, "fitted": 1.0, "faster": 1.15}
 PLANS = {"none": 0, "one": 1, "two": 2}
@@ -53,7 +53,7 @@ def release_memory():
 
 
 def simulate(doses, protection, spread, plan, seed):
-    """Return deaths and infections, scaled to the six states."""
+    """Return deaths and infections, scaled to the eight states."""
     import covasim as cv
     import numpy as np
     track_risk(cv)

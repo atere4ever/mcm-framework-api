@@ -7,7 +7,7 @@ api = TestClient(app)
 
 
 @pytest.mark.parametrize("state,score", [("Lagos", .82), ("Kano", .34), ("Rivers", .57), ("Kaduna", .43),
-                                         ("Borno", .20), ("Yobe", .25)])
+                                         ("Borno", .20), ("Yobe", .25), ("Nasarawa", .48), ("Imo", .52)])
 def test_scores_match_the_model(state, score):
     r = api.get(f"/api/reliability/{state.lower()}").json()["reliability"]
     assert r["reliability_score"] == pytest.approx(score, abs=.006)
@@ -34,8 +34,8 @@ def test_tier_counts_match_the_list():
 
 
 def test_other_pages_load():
-    assert api.get("/api/health").json()["version"] == "2.4.0"
-    assert len(api.get("/api/states").json()["states"]) == 6
+    assert api.get("/api/health").json()["version"] == "2.5.0"
+    assert len(api.get("/api/states").json()["states"]) == 8
 
 
 def test_scenarios_are_consistent():
@@ -49,7 +49,7 @@ def test_scenarios_are_consistent():
 
 
 @pytest.mark.parametrize("state,mean", [("Lagos", .254), ("Kano", .243), ("Rivers", .327), ("Kaduna", .230),
-                                        ("Borno", .308), ("Yobe", .376)])
+                                        ("Borno", .308), ("Yobe", .376), ("Nasarawa", .282), ("Imo", .160)])
 def test_wastage_is_measured_not_scored(state, mean):
     d = api.get(f"/api/reliability/{state}").json()
     w = d["wastage"]
@@ -77,3 +77,17 @@ def test_fair_plans_keep_their_guarantee():
         assert sum(o["doses_sent"].values()) == pytest.approx(950000, abs=4000)
         assert o["passes"] == all(r["low"] > 0 for r in o["results"])
     assert max(o["share"] for o in fair["options"] if o["passes"]) == .5
+
+
+def test_uncertain_wastage_is_reported_as_it_came_out():
+    d = api.get("/api/robustness").json(); clear = lambda rows: all(r["low"] > 0 for r in rows)
+    tested = {o["share"]: o["uncertain"] for o in d["fair"]["options"] if "uncertain" in o}
+    assert list(tested) == [0, .25, .5] and all(u["passes"] == clear(u["results"]) for u in tested.values())
+    six = d["six_states"]                       # the same plan failed with six states, and the app says so
+    assert len(six["states"]) == 6 and clear(six["known"]) and not clear(six["uncertain"])
+
+
+def test_every_result_covers_the_same_states():
+    names = {s["state"] for s in api.get("/api/states").json()["states"]}; r = api.get("/api/robustness").json()
+    assert all(set(p["infected"]) == names for p in r["patterns"])
+    assert all(set(p["doses_sent"]) == names for p in r["plans"] + r["fair"]["options"] + api.get("/api/scenarios").json()["plans"])

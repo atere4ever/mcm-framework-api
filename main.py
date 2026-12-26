@@ -10,17 +10,17 @@ from robustness import ROBUSTNESS
 from states import STATES
 from wastage import measured_wastage
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 app = FastAPI(
     title="MCM Allocation Framework API",
     description="Compares ways to allocate scarce medical countermeasures. "
-                "Current case study: COVID-19 vaccines in six Nigerian states.",
+                "Current case study: COVID-19 vaccines in eight Nigerian states.",
     version=VERSION,
 )
 # Public, read-only data, so any site may read it
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"], allow_headers=["*"])
 
-WARNING = "Research prototype. Not for decisions: several inputs are estimates or stand-ins."
+WARNING = "Research prototype with working results, not peer reviewed. Not for decisions: several inputs are estimates or stand-ins."
 
 # What the Nigeria model rests on. Tier 1 = published, 2 = estimated or dated, 3 = placeholder.
 NIGERIA_INPUTS = [
@@ -28,7 +28,7 @@ NIGERIA_INPUTS = [
     ("Electricity access", 1, "Nigeria DHS 2024, via a public GitHub copy"),
     ("Income per person", 1, "BudgIT State of States 2022, via Wikipedia"),
     ("Urban share", 1, "Global Data Lab, 2023"),
-    ("Age structure", 2, "2006 census, the latest available"),
+    ("Age structure", 2, "2006 census. A 2018/19 survey shows more older people in some states, such as Imo, so this is being tested"),
     ("Share of people infected", 2, "Model fitted to reported deaths and a 2020 antibody survey"),
     ("Vaccine acceptance", 2, "Willingness in a February 2021 phone survey, by zone (IJERPH 2022;19:6816). An upper limit"),
     ("Delivery capacity", 2, "National peak in 2022, used for every state (AJBSR 2023;20(3), 002702)"),
